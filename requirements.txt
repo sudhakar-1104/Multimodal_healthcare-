@@ -1,0 +1,35 @@
+llama-index
+qdrant-client
+sentence-transformers
+torch
+torchaudio
+transformers
+Pillow
+# Core
+numpy
+pandas
+scikit-learn
+
+# Text preprocessing
+nltk
+spacy
+
+# Image preprocessing
+opencv-python
+pillow
+
+# Audio preprocessing
+librosa
+noisereduce
+soundfile
+
+# Embeddings
+torch
+transformers
+ollama  # if you’re running Ollama locally
+
+# Vector DB
+qdrant-client
+
+# Utils
+tqdm
