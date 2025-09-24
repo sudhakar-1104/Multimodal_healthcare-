@@ -2,6 +2,8 @@
 
 import os
 import mimetypes
+import hashlib
+import uuid # Add this import for UUID manipulation
 
 from preprocess.text_preprocess import clean_text
 from preprocess.image_preprocess import preprocess_image
@@ -18,7 +20,7 @@ from storage.qdrant_client import QdrantHandler
 # The vector_size must be the same for all embedding models (e.g., 768)
 # Since the image model outputs 512, you must update this or change the image model.
 # The best practice is to align all models to a single dimension.
-db = QdrantHandler("multimodal_collection", vector_size=768)
+db = QdrantHandler("multii_collection", vector_size=768)
 
 
 def preprocess_file(file_path, data_type=None):
@@ -62,26 +64,33 @@ def preprocess_file(file_path, data_type=None):
         processed = clean_text(transcript)
         return "audio", processed, {"source_path": file_path, "transcript_raw": transcript}
 
+def generate_uuid_from_string(input_string):
+    """
+    Generates a deterministic UUID from an input string.
+    This ensures the ID is consistent and valid for Qdrant.
+    """
+    namespace = uuid.UUID('f0e4b8a2-2c6e-4f1b-9f3a-1a5c6d8e9f0d') # A fixed namespace UUID
+    return str(uuid.uuid5(namespace, input_string))
 
 def embed_and_store(data_type, processed_data, metadata):
     """
     Step 2: Generate embeddings and store in the single multimodal collection.
     """
+    # Use the source path to generate a deterministic UUID
+    point_id = generate_uuid_from_string(metadata['source_path'])
+
     if data_type == "text":
         embedding = get_text_embedding(processed_data)
     elif data_type == "audio":
         embedding = get_audio_embedding(processed_data)
     elif data_type == "image":
-        # The key change is here: get_image_embedding must be changed
-        # to use a model that returns a 768-dimensional vector.
-        # This function should be updated to handle the raw image data or path.
         embedding = get_image_embedding(processed_data)
     else:
         raise ValueError(f"❌ Unsupported data type: {data_type}")
         
-    # Store all embeddings in the single collection
-    db.upsert(data_type, metadata, embedding)
-    print(f"✅ Stored {data_type} in Qdrant")
+    # Store all embeddings in the single collection, passing the deterministic ID
+    db.upsert(data_type, metadata, embedding, point_id=point_id)
+    print(f"✅ Stored/Updated {data_type} in Qdrant with ID: {point_id}")
 
 
 def ingest_file(file_path, data_type=None):
@@ -91,6 +100,3 @@ def ingest_file(file_path, data_type=None):
     print(f"🚀 Ingesting {file_path}")
     dtype, processed, metadata = preprocess_file(file_path, data_type)
     embed_and_store(dtype, processed, metadata)
-
-# No changes needed for ingest_data.py or qdrant_client.py
-# The core problem is in the get_image_embedding() function.

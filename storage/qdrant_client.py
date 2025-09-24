@@ -1,3 +1,5 @@
+# qdrant_client.py
+
 from qdrant_client import QdrantClient
 from qdrant_client.models import PointStruct, VectorParams, Distance
 import uuid
@@ -20,12 +22,17 @@ class QdrantHandler:
             )
             print(f"✅ Created collection '{collection_name}' with dim={vector_size}")
 
-    def upsert(self, modality: str, metadata: dict, embedding: list):
+    def upsert(self, modality: str, metadata: dict, embedding: list, point_id: str = None):
         """
         Store embedding + metadata in Qdrant.
+        Accepts an optional point_id to prevent duplicates.
         """
+        if point_id is None:
+            # Fallback to random UUID if no ID is provided
+            point_id = str(uuid.uuid4())
+
         point = PointStruct(
-            id=str(uuid.uuid4()),  # unique ID
+            id=point_id,  # Use the provided point_id
             vector=embedding,
             payload={"modality": modality, **metadata}
         )
